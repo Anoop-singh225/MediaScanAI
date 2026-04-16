@@ -11,14 +11,15 @@ async def diagnose_image(
     language: Optional[str] = Form("Hinglish"), 
     age: Optional[str] = Form("Adult"),
     scanType: Optional[str] = Form("Skin/Body Scan"),
-    symptoms: Optional[str] = Form("")
+    symptoms: Optional[str] = Form(""),
+    condition: Optional[str] = Form("None")
 ):
     if not image.content_type.startswith('image/'):
         raise HTTPException(status_code=400, detail="File provided is not an image.")
 
     try:
         content = await image.read()
-        report = await ai_service.analyze_medical_image(content, language, age, scanType, symptoms)
+        report = await ai_service.analyze_medical_image(content, language, age, scanType, symptoms, condition)
         return {"report": report}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
