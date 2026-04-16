@@ -8,11 +8,14 @@ class AIService:
     def __init__(self):
         self.model = genai.GenerativeModel('gemini-flash-latest')
 
-    async def analyze_medical_image(self, image_content: bytes, language: str = "Hinglish", age: str = "Adult", scanType: str = "Skin/Body Scan", symptoms: str = "") -> str:
+    async def analyze_medical_image(self, image_content: bytes, language: str = "Hinglish", age: str = "Adult", scanType: str = "Skin/Body Scan", symptoms: str = "", patient_condition: str = "None") -> str:
+        condition_context = f"IMPORTANT: The user has a known condition: {patient_condition}. Please evaluate your advice and food safety based on this." if patient_condition != "None" else ""
+        
         if scanType == "Prescription Scan":
             base_prompt = f"""
             Act as Dr. MediScan, an experienced and polite Pharmacist/Doctor.
             The user ({age}) has uploaded a doctor's handwritten prescription. Do your very best to read it.
+            {condition_context}
             
             Provide the following details:
             1. Friendly Greeting: Greet and acknowledge the prescription.
@@ -20,11 +23,28 @@ class AIService:
             3. Uses & Dosage: Explain what each medicine is generally used for and standard dosages.
             4. Advice: General health advice.
             """
+        elif scanType == "Food/Nutrition Scan":
+            base_prompt = f"""
+            Act as Dr. MediScan, a world-class Clinical Nutritionist and Chronic Care Specialist.
+            The user ({age}) is showing you an image of their food. 
+            {condition_context}
+            
+            Analyze the image and provide a highly structured "Complete Monitoring" breakdown:
+            1. FOOD IDENTIFIED: Precise items found in the image.
+            2. NUTRITION IQ: Calories, Protein, Fats, and Carbohydrates estimates.
+            3. PATIENT CARE MONITORING: Since the user has "{patient_condition}", specifically explain:
+               - Is this food beneficial or harmful for "{patient_condition}"?
+               - Does it interfere with common medications for this illness?
+               - What special monitoring (e.g. sugar check, BP check) is needed after eating this?
+            4. RECOVERY DIET PLAN: Small 3-step action plan for the next meal to balance today's intake.
+            5. HEALTH GRADE: A to F score based on their condition.
+            """
         else:
             symptom_context = f"The patient also reported these symptoms: '{symptoms}'" if symptoms.strip() else "The patient did not report specific symptoms."
             base_prompt = f"""
             Act as Dr. MediScan, a highly experienced, deeply empathetic Consulting Doctor.
             You are speaking to a patient in the "{age}" age group. {symptom_context}
+            {condition_context}
             
             Analyze the medical image to determine if the condition is common or concerning taking into account their reported symptoms.
             
@@ -40,8 +60,8 @@ class AIService:
         - Your entire response MUST be translated into the {language} language perfectly.
         - NEVER use Markdown symbols (like *, #, -, etc). Provide clean plain text.
         - Important: At the very end of your response, you MUST add exactly one line in English that looks like this:
-        [SPECIALIST: Dermatologist] (Replacing "Dermatologist" with the specific doctor type they should visit based on the scan, e.g. Orthopedist, General Physician, Pharmacist).
-        - Disclaimer: For educational purposes only.
+        [SPECIALIST: Dermatologist] (Replacing "Dermatologist" with the specific doctor type they should visit based on the scan, e.g. Orthopedist, Nutritionist, General Physician).
+        - Disclaimer: Yeh AI-generated paramarsh hai, kripya gambhir sthiti mein doctor ki salaah zaroor lein.
         """
         
         try:
