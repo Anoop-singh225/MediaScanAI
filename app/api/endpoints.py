@@ -1,11 +1,18 @@
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException
+from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends, Header
 from app.services.ai_service import ai_service
 from app.db.database import add_log, get_recent_logs
+from app.core.config import settings
 from typing import Optional
 
 router = APIRouter()
 
-@router.post("/diagnose")
+async def verify_api_key(x_api_key: str = Header(None)):
+    if x_api_key != settings.INTERNAL_API_KEY:
+        raise HTTPException(status_code=403, detail="Forbidden: Invalid API Key")
+    return x_api_key
+
+# Apply security to all routes in this router
+@router.post("/diagnose", dependencies=[Depends(verify_api_key)])
 async def diagnose_image(
     image: UploadFile = File(...), 
     language: Optional[str] = Form("Hinglish"), 
@@ -24,7 +31,7 @@ async def diagnose_image(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@router.post("/health/log")
+@router.post("/health/log", dependencies=[Depends(verify_api_key)])
 def create_health_log(
     date: str = Form(...),
     mood: str = Form(...),
@@ -38,11 +45,11 @@ def create_health_log(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@router.get("/health/logs")
+@router.get("/health/logs", dependencies=[Depends(verify_api_key)])
 def fetch_health_logs():
     return {"logs": get_recent_logs()}
 
-@router.get("/health/insights")
+@router.get("/health/insights", dependencies=[Depends(verify_api_key)])
 async def fetch_health_insights():
     try:
         logs = get_recent_logs()
